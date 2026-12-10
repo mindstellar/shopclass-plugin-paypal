@@ -26,12 +26,13 @@ final class Config
      * @param string       $secret          The active mode's secret
      * @param string       $webhookId       The active mode's webhook id
      * @param string       $name            Name at checkout
-     * @param string       $billingCurrency The site's billing currency
+     * @param string       $billingCurrency The currency that applies: the site currency in a shop, the fees currency otherwise
      * @param string       $siteId          Random id of this install, so invoice ids stay unique on a shared PayPal account
      * @param Closure      $returnUrl       fn(int $orderId): string
      * @param Closure      $cancelUrl       fn(int $orderId): string
      * @param string       $buyUrl          Where a buyer whose checkout failed lands
      * @param Closure|null $isAdmin         fn(): bool; sandbox mode is offered only to a signed-in admin
+     * @param bool         $shop            Whether the site runs in shop mode
      */
     public function __construct(
         public string $mode,
@@ -44,7 +45,8 @@ final class Config
         public Closure $returnUrl,
         public Closure $cancelUrl,
         public string $buyUrl,
-        public ?Closure $isAdmin = null
+        public ?Closure $isAdmin = null,
+        public bool $shop = false
     ) {
     }
 
@@ -56,6 +58,7 @@ final class Config
     public static function fromSettings(): self
     {
         $mode = osc_settings_value(Plugin::PAGE, 'mode') === 'live' ? 'live' : 'sandbox';
+        $shop = function_exists('osc_is_shop_mode') && osc_is_shop_mode();
 
         return new self(
             $mode,
@@ -63,7 +66,7 @@ final class Config
             trim((string) osc_get_preference($mode . '_secret', Plugin::PAGE)),
             trim((string) osc_settings_value(Plugin::PAGE, $mode . '_webhook_id')),
             (string) osc_settings_value(Plugin::PAGE, 'name'),
-            strtoupper((string) osc_billing_currency()),
+            self::currencyThatApplies(),
             self::siteId(),
             static fn (int $orderId): string => osc_route_url(Plugin::ROUTE_RETURN, array('order' => $orderId)),
             static fn (int $orderId): string => osc_route_url(Plugin::ROUTE_CANCEL, array('order' => $orderId)),
@@ -71,7 +74,8 @@ final class Config
             // Core 7.1 also sees an admin on the site's own API calls; older cores only on pages.
             static fn (): bool => function_exists('osc_admin_is_browsing')
                 ? osc_admin_is_browsing()
-                : (function_exists('osc_is_admin_user_logged_in') && (bool) osc_is_admin_user_logged_in())
+                : (function_exists('osc_is_admin_user_logged_in') && (bool) osc_is_admin_user_logged_in()),
+            $shop
         );
     }
 
@@ -119,5 +123,19 @@ final class Config
         }
 
         return $id;
+    }
+
+    /**
+     * The currency that applies: a shop has one currency, the site's. Core 7.2 returns it from
+     * osc_billing_currency(); older cores need it read here.
+     *
+     * @return string
+     */
+    public static function currencyThatApplies(): string
+    {
+        $shop = function_exists('osc_is_shop_mode') && osc_is_shop_mode();
+        $site = (string) osc_currency();
+
+        return strtoupper($shop && $site !== '' ? $site : (string) osc_billing_currency());
     }
 }

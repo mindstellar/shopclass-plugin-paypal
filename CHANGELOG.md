@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11
+
+### Changed
+- The settings text names the site currency in a shop.
+
 ## 0.1.10
 
 ### Changed

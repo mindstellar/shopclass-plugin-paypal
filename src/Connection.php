@@ -63,7 +63,9 @@ final class Connection
         $notes = array();
         if (!Money::supported($this->config->billingCurrency)) {
             $notes[] = array('warning', sprintf(
-                __('PayPal cannot take %s, so it is not offered for credit packages. Shop orders in a currency PayPal takes still see it.', 'paypal'),
+                $this->config->shop
+                    ? __('PayPal cannot take %s, the site currency. Products priced in a currency PayPal takes can still be paid with it.', 'paypal')
+                    : __('PayPal cannot take %s, so it is not offered for credit packages. Shop orders in a currency PayPal takes still see it.', 'paypal'),
                 $this->config->billingCurrency
             ));
         }

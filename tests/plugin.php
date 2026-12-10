@@ -205,6 +205,10 @@ $notes = static fn (array $over): array => (new Connection(fake_config($over), n
 pin('a currency PayPal does not take is said plainly',
     array(array('warning', 'PayPal cannot take INR, so it is not offered for credit packages. Shop orders in a currency PayPal takes still see it.'), array('info', 'In sandbox mode only a signed-in admin sees PayPal at checkout.')),
     $notes(array('billing' => 'INR')));
+pin('in a shop the note names the site currency and says products can still be paid',
+    array(array('warning', 'PayPal cannot take INR, the site currency. Products priced in a currency PayPal takes can still be paid with it.')),
+    $notes(array('billing' => 'INR', 'mode' => 'live', 'shop' => true)));
+pin('in a shop a currency PayPal takes has no note', array(), $notes(array('mode' => 'live', 'shop' => true)));
 pin('sandbox mode with a supported currency has the sandbox line only', array(array('info', 'In sandbox mode only a signed-in admin sees PayPal at checkout.')), $notes(array()));
 pin('live mode with a supported currency has no note', array(), $notes(array('mode' => 'live')));
 $inrHtml = Plugin::connectionHtml(new Connection(fake_config(array('billing' => 'INR')), new FakeHttp(), new MemoryCache()));

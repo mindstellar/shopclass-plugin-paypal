@@ -113,7 +113,11 @@ msgstr ""
 msgid "PayPal Payment needs Shopclass 7.0 or later and is switched off. Update Shopclass to use it."
 msgstr ""
 
-#: src/Connection.php:66
+#: src/Connection.php:67
+msgid "PayPal cannot take %s, the site currency. Products priced in a currency PayPal takes can still be paid with it."
+msgstr ""
+
+#: src/Connection.php:68
 msgid "PayPal cannot take %s, so it is not offered for credit packages. Shop orders in a currency PayPal takes still see it."
 msgstr ""
 

@@ -34,7 +34,7 @@ The secret is never shown again. Leave its box blank to keep it. **Name at check
 
 ## How it works
 
-- PayPal shows at checkout once the active mode has a Client ID and Secret, and the billing currency is supported.
+- PayPal shows at checkout once the active mode has a Client ID and Secret, and the site currency (the fees currency on a classifieds site) is supported.
 - The buyer pays on PayPal. On return, the plugin captures the payment and settles the order.
 - If the buyer never returns, the `CHECKOUT.ORDER.APPROVED` webhook captures it.
 - A buyer who cancels at PayPal returns to the buy page and the order is closed.
@@ -47,7 +47,7 @@ The secret is never shown again. Leave its box blank to keep it. **Name at check
 
 - The plugin starts in sandbox mode, and an admin notice says so. In sandbox mode only a signed-in admin sees PayPal at checkout.
 - Webhook ID is optional in sandbox and required in live mode.
-- Supported currencies: AUD, BRL, CAD, CHF, CNY, CZK, DKK, EUR, GBP, HKD, HUF, ILS, JPY, MXN, MYR, NOK, NZD, PHP, PLN, SEK, SGD, THB, TWD, USD. Other currencies hide PayPal.
+- Supported currencies: AUD, BRL, CAD, CHF, CNY, CZK, DKK, EUR, GBP, HKD, HUF, ILS, JPY, MXN, MYR, NOK, NZD, PHP, PLN, SEK, SGD, THB, TWD, USD. Other currencies hide PayPal, except for a shop product priced in a currency PayPal takes.
 - HUF, JPY and TWD are charged in whole units. A price with a fraction in them cannot be paid.
 - A partial refund made in the PayPal dashboard changes nothing on the site. Use **Refund part** instead.
 - Several sites can share one PayPal account. Give each site its own webhook.

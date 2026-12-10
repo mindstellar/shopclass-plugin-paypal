@@ -28,6 +28,14 @@ function osc_billing_currency(): string
 {
     return 'usd';
 }
+function osc_is_shop_mode(): bool
+{
+    return $GLOBALS['shop'] ?? false;
+}
+function osc_currency()
+{
+    return $GLOBALS['site_currency'] ?? 'inr';
+}
 function osc_route_url($id, $args = array())
 {
     return 'https://shop.test/' . $id . '/' . ($args['order'] ?? '');
@@ -63,6 +71,14 @@ harness_section('the rest');
 
 $c = Config::fromSettings();
 pin('the billing currency is upper case', 'USD', $c->billingCurrency);
+pin('a classifieds site is not a shop', false, $c->shop);
+$GLOBALS['shop'] = true;
+$c = Config::fromSettings();
+pin('a shop takes the site currency, whatever the fees currency is', array('INR', true), array($c->billingCurrency, $c->shop));
+$GLOBALS['site_currency'] = '';
+pin('a shop with no site currency falls back to core\'s answer', 'USD', Config::fromSettings()->billingCurrency);
+$GLOBALS['shop'] = false;
+unset($GLOBALS['site_currency']);
 pin('the site id', 'a1b2c3d4e5f60718', $c->siteId);
 pin('return and cancel routes for the order', array('https://shop.test/paypal-return/5', 'https://shop.test/paypal-cancel/5'), array(($c->returnUrl)(5), ($c->cancelUrl)(5)));
 
