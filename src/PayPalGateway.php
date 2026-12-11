@@ -27,7 +27,7 @@ use Throwable;
  * webhooks or data fetched from PayPal, always through Billing::handleCallback() so core's checks apply.
  * Tests extend it to replace the four protected methods that touch the request, core and mail.
  */
-class PayPalGateway implements Refunds, DashboardLinkGateway
+class PayPalGateway implements Refunds, DashboardLinkGateway, Guests
 {
     /** Gateway id stored on every order. */
     public const ID = 'paypal';
@@ -159,8 +159,8 @@ class PayPalGateway implements Refunds, DashboardLinkGateway
                 'amount'       => array('currency_code' => $currency, 'value' => $value),
             )),
             'payment_source' => array('paypal' => array('experience_context' => array(
-                'return_url'          => ($this->config->returnUrl)($id),
-                'cancel_url'          => ($this->config->cancelUrl)($id),
+                'return_url'          => Plugin::withKey(($this->config->returnUrl)($id), $id),
+                'cancel_url'          => Plugin::withKey(($this->config->cancelUrl)($id), $id),
                 'user_action'         => 'PAY_NOW',
                 'shipping_preference' => 'NO_SHIPPING',
             ))),

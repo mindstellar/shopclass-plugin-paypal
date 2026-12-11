@@ -273,6 +273,11 @@ pin('and credits nothing', 100, Wallet::balance($buyer));
 
 harness_section('return page');
 
+// From Shopclass 7.2 the return and cancel pages read the signed-in visitor themselves.
+require_once ABS_PATH . 'oc-includes/osclass/helpers/hUsers.php';
+$_SESSION = array(); // in memory, so no real session starts
+\Session::getInstance()->_set('userId', (string) $buyer);
+
 $back = $checkout($newOrder());
 pp_lookup($http, $back);
 $http->on('POST', 'v2/checkout/orders/' . pp_order_id($back->getId()) . '/capture', 201, pp_order($back));

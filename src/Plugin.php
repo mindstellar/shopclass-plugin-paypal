@@ -128,22 +128,7 @@ final class Plugin
      */
     public static function returnPage(): void
     {
-        if (!osc_is_web_user_logged_in()) {
-            osc_redirect_to(osc_user_login_url());
-        }
-
-        $status = self::settleReturn(
-            self::register(),
-            new CoreOrderStore(),
-            Params::getParamInt('order'),
-            (int) osc_logged_user_id(),
-            Params::getParamString('token')
-        );
-        if (!osc_billing_enabled()) {
-            osc_redirect_to(osc_base_url());
-        }
-        $orderId = Params::getParamInt('order');
-        osc_redirect_to($status !== '' && function_exists('osc_billing_order_return_url') ? osc_billing_order_return_url($orderId) : osc_billing_orders_url());
+        osc_redirect_to(self::returnTarget(self::register(), new CoreOrderStore(), Params::getParamInt('order'), Params::getParamString('token')));
     }
 
     /**
@@ -153,28 +138,66 @@ final class Plugin
      */
     public static function cancelPage(): void
     {
-        if (!osc_is_web_user_logged_in()) {
-            osc_redirect_to(osc_user_login_url());
-        }
-
-        self::settleCancel(
-            self::register(),
-            new CoreOrderStore(),
-            Params::getParamInt('order'),
-            (int) osc_logged_user_id(),
-            Params::getParamString('token')
-        );
-        osc_redirect_to(osc_billing_enabled() ? osc_billing_buy_url() : osc_base_url());
+        osc_redirect_to(self::cancelTarget(self::register(), new CoreOrderStore(), Params::getParamInt('order'), Params::getParamString('token')));
     }
 
     /**
-     * The return page's work: check the buyer owns the order, capture it, flash where it stands.
+     * The return page's answer: capture the order when the visitor may see it, then where to send them.
+     *
+     * @param PayPalGateway|null $gateway Null while billing is off
+     * @param OrderStore         $orders
+     * @param int                $orderId
+     * @param string             $token   The PayPal order id PayPal put in the URL
+     *
+     * @return string
+     */
+    public static function returnTarget(?PayPalGateway $gateway, OrderStore $orders, int $orderId, string $token): string
+    {
+        if (self::mustSignIn()) {
+            return osc_user_login_url();
+        }
+        $status = self::settleReturn($gateway, $orders, $orderId, (int) osc_logged_user_id(), $token);
+        if (!osc_billing_enabled()) {
+            return osc_base_url();
+        }
+
+        return $status !== '' && function_exists('osc_billing_order_return_url') ? osc_billing_order_return_url($orderId) : osc_billing_orders_url();
+    }
+
+    /**
+     * The cancel page's answer. A guest goes back to the order's own page, where it can be paid again.
+     *
+     * @param PayPalGateway|null $gateway
+     * @param OrderStore         $orders
+     * @param int                $orderId
+     * @param string             $token
+     *
+     * @return string
+     */
+    public static function cancelTarget(?PayPalGateway $gateway, OrderStore $orders, int $orderId, string $token): string
+    {
+        if (self::mustSignIn()) {
+            return osc_user_login_url();
+        }
+        $status = self::settleCancel($gateway, $orders, $orderId, (int) osc_logged_user_id(), $token);
+        if (!osc_billing_enabled()) {
+            return osc_base_url();
+        }
+        $order = $status === '' ? null : $orders->find($orderId);
+
+        return $order !== null && $order->getUserId() === 0 && function_exists('osc_billing_order_return_url')
+            ? osc_billing_order_return_url($orderId)
+            : osc_billing_buy_url();
+    }
+
+    /**
+     * The return page's work: check the visitor may see the order, capture it, flash where it stands.
      * PayPal is asked only for a pending order whose PayPal order is the one in the URL.
      *
      * @param PayPalGateway|null $gateway Null while billing is off
      * @param OrderStore         $orders
      * @param int                $orderId
-     * @param int                $userId  The signed-in buyer
+     * @param int                $userId  The signed-in buyer, 0 for none
      * @param string             $token   The PayPal order id PayPal put in the URL
      *
      * @return string the order's status afterwards, or '' when it was refused
@@ -411,7 +434,7 @@ final class Plugin
     }
 
     /**
-     * The buyer's own PayPal order, or null with an error flashed.
+     * The visitor's PayPal order, or null with an error flashed.
      *
      * @return Order|null
      */
@@ -420,7 +443,7 @@ final class Plugin
         $order = $orders->find($orderId);
         if ($gateway === null
             || $order === null
-            || $order->getUserId() !== $userId
+            || !self::canView($order, $userId)
             || $order->getGateway() !== PayPalGateway::ID
         ) {
             osc_add_flash_error_message(__('That order is not available.', 'paypal'));
@@ -429,6 +452,49 @@ final class Plugin
         }
 
         return $order;
+    }
+
+    /**
+     * Whether the visitor may see the order. Shopclass 7.2 also lets in the holder of a guest order's
+     * key; older cores only the signed-in owner.
+     *
+     * @param Order $order
+     * @param int   $userId The signed-in user, 0 for none
+     *
+     * @return bool
+     */
+    public static function canView(Order $order, int $userId): bool
+    {
+        return function_exists('osc_billing_can_view_order')
+            ? osc_billing_can_view_order($order->getId())
+            : $userId > 0 && $order->getUserId() === $userId;
+    }
+
+    /**
+     * Whether to send the visitor to sign in first: not signed in and holding no order key.
+     *
+     * @return bool
+     */
+    private static function mustSignIn(): bool
+    {
+        return !osc_is_web_user_logged_in()
+            && (!function_exists('osc_billing_can_view_order') || Params::getParamString('key') === '');
+    }
+
+    /**
+     * The URL with a guest order's key added, so the buyer can come back to it without a sign-in.
+     * Unchanged for an account order and on cores before Shopclass 7.2.
+     *
+     * @param string $url
+     * @param int    $orderId
+     *
+     * @return string
+     */
+    public static function withKey(string $url, int $orderId): string
+    {
+        $key = function_exists('osc_billing_order_key') ? osc_billing_order_key($orderId) : '';
+
+        return $key === '' ? $url : $url . (str_contains($url, '?') ? '&' : '?') . 'key=' . rawurlencode($key);
     }
 
     /**
