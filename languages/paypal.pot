@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: PayPal Payment 0.1.7\n"
+"Project-Id-Version: PayPal Payment 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/mindstellar/shopclass-plugin-paypal/issues\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
