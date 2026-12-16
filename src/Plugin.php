@@ -158,7 +158,7 @@ final class Plugin
         }
         $status = self::settleReturn($gateway, $orders, $orderId, (int) osc_logged_user_id(), $token);
         if (!osc_billing_enabled()) {
-            return osc_base_url();
+            return self::homeUrl();
         }
 
         return $status !== '' && function_exists('osc_billing_order_return_url') ? osc_billing_order_return_url($orderId) : osc_billing_orders_url();
@@ -181,7 +181,7 @@ final class Plugin
         }
         $status = self::settleCancel($gateway, $orders, $orderId, (int) osc_logged_user_id(), $token);
         if (!osc_billing_enabled()) {
-            return osc_base_url();
+            return self::homeUrl();
         }
         $order = $status === '' ? null : $orders->find($orderId);
 
@@ -512,5 +512,10 @@ final class Plugin
         $order = $orders->find($orderId);
 
         return $order === null ? '' : $order->getStatus();
+    }
+
+    private static function homeUrl(): string
+    {
+        return function_exists('osc_home_url') ? osc_home_url() : osc_base_url();
     }
 }

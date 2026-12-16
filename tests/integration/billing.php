@@ -68,6 +68,7 @@ if (!function_exists('osc_add_flash_ok_message')) {
 
 require_once ABS_PATH . 'oc-includes/osclass/helpers/hBilling.php';
 require_once ABS_PATH . 'oc-includes/osclass/helpers/hSettings.php';
+require_once ABS_PATH . 'oc-includes/osclass/helpers/hLocale.php';
 require_once ABS_PATH . 'oc-includes/osclass/helpers/hKv.php';
 
 spl_autoload_register(static function (string $class): void {
